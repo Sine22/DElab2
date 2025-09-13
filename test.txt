@@ -1,0 +1,27 @@
+Your name
+*
+Sai Zayar Tun
+1. simple/counting errors
+*
+zgrep -h 'level=ERROR' logs/*.gz | LC_ALL=C wc -l
+2. simple/printing paths
+*
+gzcat logs/*.gz | awk -F\" '{print $2}' | awk '{print $2}'
+3. simple/cutting paths
+*
+gzcat logs/*.gz | awk -F\" '{print $2}' | awk '{print $2}' | cut -d'?' -f1
+4. medium/collecting emails
+*
+jq -r '.users[] | .contact.email' users.json
+5. medium/frequent user
+*
+ip=$(gzcat logs/*.gz 2>/dev/null | awk '{print $1}' | LC_ALL=C sort | uniq -c | LC_ALL=C sort -nr | awk 'NR==1{print $2}'); jq -r --arg ip "$ip" '.users[] | select(.profile.ip==$ip) | "\(.profile.name)\t\(.id)\t\(.contact.email)"' users.json
+6. medium/vips
+*
+jq -r '.users[] | select(.tags | index("vip")) | .profile.name' users.json
+7. parallel/map-reduce
+*
+find logs -type f -name '*.gz' -print0 \
+| xargs -0 -n1 -P8 zgrep -h -o 'error_type=ERROR:[^ ]*' 2>/dev/null \
+| sed 's/.*ERROR://' \
+| LC_ALL=C sort | uniq -c | LC_ALL=C sort -nr
